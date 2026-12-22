@@ -1,27 +1,188 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <link rel="stylesheet" href="./style.css">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>password manager</title>
-  </head>
-  <body>
-      <div id="main">
-        <div id="title">sago password manager</div>
-        <div id="search">
-            <input id="name-i" type="text" placeholder="Enter the name of the site">
-            <button id="summit">summit</button>
+<head>
+  <meta charset="UTF-8">
+  <script>
+  window.onerror=function(msg,src,line,col,err){window.parent.postMessage({type:'app-error',message:msg,source:src,lineno:line,colno:col,stack:err&&err.stack||''},'*');};
+  window.onunhandledrejection=function(e){window.parent.postMessage({type:'app-error',message:'Unhandled promise rejection: '+(e.reason&&e.reason.message||e.reason||'unknown'),stack:e.reason&&e.reason.stack||''},'*');};
+  window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t!==window&&t.tagName==='SCRIPT'){var u=t.src||'';window.parent.postMessage({type:'app-error',message:'Failed to load script'+(u?': '+u:' (inline module)'),source:u},'*');}},true);
+  (function(){var _f=window.fetch;window.fetch=function(){var a=arguments,u=typeof a[0]==='string'?a[0]:(a[0]&&a[0].url)||'';var p=_f.apply(this,a);p.then(function(r){if(r.status===500){r.clone().text().then(function(b){window.parent.postMessage({type:'fetch-error',url:u,status:500,body:b},'*');}).catch(function(){window.parent.postMessage({type:'fetch-error',url:u,status:500,body:''},'*');});}}).catch(function(e){window.parent.postMessage({type:'fetch-error',url:u,status:0,body:e.message||'fetch failed'},'*');});return p;};})();
+  </script>
+  <script src="https://builder.puter.com/runtime.js" defer></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#34d399">
+  <meta name="description" content="Sago Vault — a circular password manager with site logos, a world clock and a built-in game.">
+  <title>Sago Vault</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://js.puter.com/v2/"></script>
+    <!-- puter-pwa: generated, do not edit -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Sago Vault">
+    <!-- /puter-pwa -->
+</head>
+<body>
+  <!-- Header -->
+  <header class="max-w-3xl mx-auto px-4 pt-5 pb-3 flex items-center gap-3">
+    <div class="w-11 h-11 rounded-full grid place-items-center shrink-0" style="background:var(--accent);color:var(--accent-ink)"><i data-lucide="lock-keyhole" class="w-5 h-5"></i></div>
+    <div class="min-w-0 flex-1">
+      <h1 class="font-bold text-lg leading-tight truncate">Sago Vault</h1>
+      <p class="text-xs muted truncate" id="header-sub">Your passwords, one round place</p>
+    </div>
+    <button id="mini-clock" class="stat-pill hidden sm:flex" title="Open clock"><i data-lucide="clock-3" class="w-4 h-4" style="color:var(--accent)"></i><span id="mini-time" class="mono">--:--</span><span id="mini-zone" class="muted text-xs">IST</span></button>
+    <div id="user-box" class="hidden items-center gap-2">
+      <div class="avatar w-10 h-10 text-sm" style="background:var(--surface2);border:1px solid var(--border)" id="user-initial">U</div>
+      <button id="btn-signout" class="icon-btn" title="Sign out"><i data-lucide="log-out" class="w-4 h-4"></i></button>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pb-32">
+
+    <!-- VAULT -->
+    <section id="tab-vault">
+      <div id="vault-locked" class="panel p-8 sm:p-12 text-center flex flex-col items-center gap-4 mt-4">
+        <div class="w-24 h-24 rounded-full grid place-items-center" style="background:var(--surface2);border:1px solid var(--border)"><i data-lucide="shield-check" class="w-10 h-10" style="color:var(--accent)"></i></div>
+        <h2 class="text-2xl font-bold">Unlock your vault</h2>
+        <p class="muted max-w-sm">Sign in to save site names with their passwords. Everything is stored privately in your own account — clock and game work without signing in.</p>
+        <button id="btn-signin" class="btn mt-2"><i data-lucide="log-in" class="w-4 h-4"></i>Sign in</button>
+      </div>
+
+      <div id="vault-main" class="hidden">
+        <div class="panel p-4 sm:p-5 flex items-center gap-4 mt-2">
+          <div class="relative w-20 h-20 shrink-0">
+            <svg viewBox="0 0 80 80" class="w-20 h-20 -rotate-90">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="var(--border)" stroke-width="8"/>
+              <circle id="health-ring" cx="40" cy="40" r="34" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6" style="transition:stroke-dashoffset .6s,stroke .3s"/>
+            </svg>
+            <div id="health-num" class="absolute inset-0 grid place-items-center font-bold text-lg">0</div>
+          </div>
+          <div class="min-w-0">
+            <h2 class="font-bold text-lg">Vault health</h2>
+            <p id="health-text" class="text-sm muted">Add your first password to get started.</p>
+          </div>
         </div>
-        <div id="passwords-box">
-        <div id="names">
-            <div id="title">Names</div>
+
+        <div class="flex items-center gap-3 mt-4">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 muted absolute left-4 top-1/2 -translate-y-1/2"></i>
+            <input id="search" class="pill-input" style="padding-left:2.6rem" placeholder="Search sites…" autocomplete="off">
+          </div>
+          <button id="btn-add" class="icon-btn lg" title="Add password"><i data-lucide="plus" class="w-5 h-5"></i></button>
         </div>
-        <div id="passwords">
-            <div id="title">password</div>
+
+        <div id="vault-list" class="flex flex-col gap-3 mt-4"></div>
+
+        <div id="vault-empty" class="hidden text-center py-14 flex flex-col items-center gap-3">
+          <div class="w-20 h-20 rounded-full grid place-items-center" style="background:var(--surface);border:1px dashed var(--border)"><i data-lucide="key-round" class="w-8 h-8 muted"></i></div>
+          <p class="font-semibold" id="empty-title">No passwords yet</p>
+          <p class="muted text-sm">Tap the + button to save a site name and its password.</p>
         </div>
       </div>
-    </div>
-    <script src="./script.js"></script>
-  </body>
+    </section>
+
+    <!-- CLOCK -->
+    <section id="tab-clock" class="hidden">
+      <div class="panel p-5 sm:p-8 mt-2 flex flex-col items-center gap-5">
+        <div class="flex items-center gap-2 muted text-sm"><i id="daynight" data-lucide="sun" class="w-4 h-4"></i><span id="clock-zone-label">Mumbai, India</span><span id="clock-offset" class="mono text-xs"></span></div>
+        <svg id="clock-svg" class="w-64 h-64 sm:w-80 sm:h-80"></svg>
+        <div class="text-center">
+          <div class="flex items-baseline justify-center gap-2"><span id="clock-digital" class="mono text-4xl sm:text-5xl font-bold tracking-tight">--:--:--</span><span id="clock-ampm" class="mono text-lg" style="color:var(--accent)"></span></div>
+          <div id="clock-date" class="muted mt-1"></div>
+        </div>
+        <div class="w-full max-w-md flex flex-col gap-3">
+          <div class="relative">
+            <select id="clock-tz" class="pill-input"></select>
+            <i data-lucide="chevrons-up-down" class="w-4 h-4 muted absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+          <div id="clock-chips" class="flex flex-wrap justify-center gap-2"></div>
+          <label class="switch justify-center"><input type="checkbox" id="clock-24"> 24-hour format</label>
+        </div>
+      </div>
+      <h3 class="font-semibold mt-6 mb-3 px-2 muted text-sm uppercase tracking-wider">Around the world</h3>
+      <div id="world-clocks" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+    </section>
+
+    <!-- GAME -->
+    <section id="tab-game" class="hidden">
+      <div class="flex flex-wrap items-center gap-2 mt-2 mb-3">
+        <div class="stat-pill"><i data-lucide="target" class="w-4 h-4" style="color:var(--accent)"></i><span id="g-score">0</span></div>
+        <div class="stat-pill"><i data-lucide="flame" class="w-4 h-4" style="color:var(--warn)"></i><span id="g-combo">x1</span></div>
+        <div class="stat-pill"><i data-lucide="heart" class="w-4 h-4" style="color:var(--danger)"></i><span id="g-lives">3</span></div>
+        <div class="stat-pill ml-auto"><i data-lucide="trophy" class="w-4 h-4" style="color:var(--warn)"></i><span id="g-best">0</span></div>
+      </div>
+      <div id="game-wrap">
+        <canvas id="game-canvas"></canvas>
+        <div id="game-overlay">
+          <div class="w-20 h-20 rounded-full grid place-items-center" style="background:var(--accent);color:var(--accent-ink)"><i data-lucide="circle-dot" class="w-9 h-9"></i></div>
+          <h2 id="go-title" class="text-2xl font-bold">Orb Pop</h2>
+          <p id="go-text" class="muted text-sm max-w-xs">Tap each orb just as the ring closes around it. Closer timing scores more. Miss 3 orbs and it's over.</p>
+          <button id="btn-start" class="btn mt-1"><i data-lucide="play" class="w-4 h-4"></i><span id="start-label">Start game</span></button>
+          <p id="go-hint" class="text-xs muted"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add/Edit modal -->
+  <div id="entry-modal" class="modal-back hidden">
+    <form id="entry-form" class="modal flex flex-col gap-4" autocomplete="off">
+      <div class="flex items-center gap-3">
+        <div id="preview-logo" class="avatar w-14 h-14 text-xl" style="background:var(--surface2)"><i data-lucide="globe" class="w-6 h-6 muted"></i></div>
+        <div class="flex-1 min-w-0">
+          <h3 id="modal-title" class="font-bold text-lg">Add password</h3>
+          <p class="text-xs muted">The logo is found automatically from the name.</p>
+        </div>
+        <button type="button" id="modal-close" class="icon-btn" title="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div>
+        <label class="text-xs muted ml-4 mb-1 block">Site name</label>
+        <input id="f-name" class="pill-input" placeholder="e.g. Instagram" required maxlength="60">
+      </div>
+      <div>
+        <label class="text-xs muted ml-4 mb-1 block">Website <span class="opacity-70">(optional, helps find the logo)</span></label>
+        <input id="f-url" class="pill-input" placeholder="instagram.com" maxlength="120">
+      </div>
+      <div>
+        <label class="text-xs muted ml-4 mb-1 block">Username or email <span class="opacity-70">(optional)</span></label>
+        <input id="f-user" class="pill-input" placeholder="you@example.com" maxlength="120">
+      </div>
+      <div>
+        <label class="text-xs muted ml-4 mb-1 block">Password</label>
+        <div class="flex items-center gap-2">
+          <input id="f-pass" class="pill-input mono" type="password" placeholder="Enter or generate a password" required maxlength="200">
+          <button type="button" id="f-eye" class="icon-btn" title="Show / hide"><i data-lucide="eye" class="w-4 h-4"></i></button>
+          <button type="button" id="f-gen" class="icon-btn" title="Generate"><i data-lucide="wand-sparkles" class="w-4 h-4"></i></button>
+        </div>
+        <div class="flex items-center gap-3 mt-2 ml-4">
+          <div class="strength" id="f-strength"><i></i><i></i><i></i><i></i></div>
+          <span id="f-strength-label" class="text-xs muted"></span>
+        </div>
+      </div>
+      <div class="rounded-3xl p-4" style="background:var(--surface2);border:1px solid var(--border)">
+        <div class="flex items-center justify-between text-sm mb-1"><span class="muted">Generator length</span><span id="gen-len-val" class="mono font-semibold">18</span></div>
+        <input type="range" id="gen-len" min="8" max="40" value="18">
+        <label class="switch mt-2"><input type="checkbox" id="gen-sym" checked> Include symbols</label>
+      </div>
+      <div class="flex gap-3 mt-1">
+        <button type="button" id="modal-cancel" class="btn btn-ghost flex-1">Cancel</button>
+        <button type="submit" class="btn flex-1"><i data-lucide="check" class="w-4 h-4"></i>Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Dock -->
+  <nav class="dock" aria-label="Sections">
+    <button data-tab="vault" class="active" title="Vault"><i data-lucide="lock-keyhole" class="w-5 h-5"></i><span>Vault</span></button>
+    <button data-tab="clock" title="Clock"><i data-lucide="clock-3" class="w-5 h-5"></i><span>Clock</span></button>
+    <button data-tab="game" title="Game"><i data-lucide="gamepad-2" class="w-5 h-5"></i><span>Game</span></button>
+  </nav>
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
 </html>
